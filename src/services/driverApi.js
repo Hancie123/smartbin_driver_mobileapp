@@ -16,8 +16,10 @@ export const driverApi = {
 
     dashboard: () => api('/dashboard'),
 
-    startShift: (here) => api('/shift/start', { method: 'POST', body: position(here) }),
-    endShift: () => api('/shift/end', { method: 'POST' }),
+    startShift: (here, checklist) => api('/shift/start', { method: 'POST', body: { ...position(here), checklist } }),
+    endShift: (log) => api('/shift/end', { method: 'POST', body: log }),
+    startBreak: () => api('/shift/break/start', { method: 'POST' }),
+    endBreak: () => api('/shift/break/end', { method: 'POST' }),
     sendPositions: (positions) => api('/shift/positions', { method: 'POST', body: { positions } }),
 
     round: (here) => api('/round', { query: position(here) }),
@@ -28,8 +30,13 @@ export const driverApi = {
     report: (id, fields) => upload(`/bins/${id}/reports`, fields),
 
     shifts: (page = 1) => api('/shifts', { query: { page } }),
+    shift: (id) => api(`/shifts/${id}`),
     collections: (page = 1) => api('/collections', { query: { page } }),
     reports: (page = 1) => api('/reports', { query: { page } }),
+
+    messages: (page = 1) => api('/messages', { query: { page } }),
+    sendMessage: (body) => api('/messages', { method: 'POST', body: { body } }),
+    incident: (fields) => api('/incidents', { method: 'POST', body: fields }),
 
     registerPushToken: (token, platform) => api('/devices/push-token', { method: 'POST', body: { token, platform } }),
     removePushToken: (token) => api('/devices/push-token', { method: 'DELETE', body: { token } }),

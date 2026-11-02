@@ -1,8 +1,9 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CollectionItem from '@/components/activity/CollectionItem';
+import SosButton from '@/components/safety/SosButton';
 import ActivityChart from '@/components/dashboard/ActivityChart';
 import ShiftCard from '@/components/dashboard/ShiftCard';
 import StatTile from '@/components/dashboard/StatTile';
@@ -45,12 +46,18 @@ export default function DashboardScreen() {
         );
     }
 
-    const startShift = async () => {
-        if (await shiftControls.start()) router.navigate('/route');
-    };
+    // Both open a form first: the vehicle check before the shift, the fuel and odometer log after it.
+    const startShift = () => router.push('/checklist');
+    const endShift = () => router.push('/end-shift');
 
-    const endShift = async () => {
-        if (await shiftControls.end()) reload();
+    const takeBreak = () =>
+        Alert.alert('Take a break?', 'Location sharing pauses until you resume. Your shift stays open.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Start break', onPress: () => shiftControls.startBreak().then((ok) => ok && reload()) },
+        ]);
+
+    const resumeShift = async () => {
+        if (await shiftControls.endBreak()) reload();
     };
 
     return (
@@ -63,6 +70,10 @@ export default function DashboardScreen() {
                             {greeting()}, {firstName(driver.name)}
                         </Text>
                     </View>
+                    <Pressable onPress={() => router.push('/dispatch')} hitSlop={8} accessibilityLabel="Message dispatch" style={styles.headerButton}>
+                        <Icon name="message" size={20} color={colors.ink} />
+                    </Pressable>
+                    <SosButton />
                     <Pressable onPress={() => router.navigate('/profile')} hitSlop={8}>
                         <Avatar name={driver.name} size={46} />
                     </Pressable>
@@ -75,6 +86,8 @@ export default function DashboardScreen() {
                     busy={shiftControls.busy}
                     onStart={startShift}
                     onEnd={endShift}
+                    onBreak={takeBreak}
+                    onResume={resumeShift}
                     onOpenRoute={() => router.navigate('/route')}
                 />
 
@@ -155,6 +168,7 @@ const styles = StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.page },
     content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxxl },
     header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+    headerButton: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     tiles: { flexDirection: 'row', gap: spacing.sm },
     notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.warningSoft },
     noticeText: { flex: 1, color: colors.warning, fontWeight: '600', fontSize: 13 },

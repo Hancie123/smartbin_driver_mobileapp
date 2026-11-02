@@ -4,12 +4,13 @@ import { mapHtml } from './mapHtml';
 /**
  * Turn-by-turn map to one bin: the route still to drive as a bold line, the part already
  * driven faded, the truck arrow, and the bin as the destination. While `follow` is on the map
- * stays zoomed in on the truck; otherwise it shows the whole route once.
+ * stays zoomed in on the truck; otherwise it shows the whole route once. `theme="dark"` is the
+ * night map: dark streets with a white route line.
  *
- * @param {{ truck: object|null, destination: {latitude: number, longitude: number}, geometry: [number, number][], passedIndex: number, follow: boolean }} props
+ * @param {{ truck: object|null, destination: {latitude: number, longitude: number}, geometry: [number, number][], passedIndex: number, follow: boolean, theme?: 'light'|'dark' }} props
  */
-export default function NavigationMap({ truck, destination, geometry, passedIndex = 0, follow = true, style }) {
-    return <MapWebView html={HTML} data={{ truck, destination, geometry, passedIndex, follow }} style={style} />;
+export default function NavigationMap({ truck, destination, geometry, passedIndex = 0, follow = true, theme = 'light', style }) {
+    return <MapWebView html={HTML} data={{ truck, destination, geometry, passedIndex, follow }} theme={theme} style={style} />;
 }
 
 const HTML = mapHtml(`
@@ -17,16 +18,22 @@ const HTML = mapHtml(`
   var truckMarker = null;
   var binMarker = null;
   var overview = false;
+  var last = null;
+  redraw = function () { if (last) window.update(last); };
 
   window.update = function (data) {
+    last = data;
     layer.clearLayers();
     var line = data.geometry || [];
     var cut = Math.min(Math.max(data.passedIndex || 0, 0), Math.max(line.length - 1, 0));
 
     if (line.length > 1) {
-      if (cut > 0) L.polyline(line.slice(0, cut + 1), { color: '#737373', weight: 6, opacity: 0.7 }).addTo(layer);
-      L.polyline(line.slice(cut), { color: '#fff', weight: 12, opacity: 0.95 }).addTo(layer);
-      L.polyline(line.slice(cut), { color: '#000', weight: 7 }).addTo(layer);
+      // A dark line with a white casing by day; inverted at night so it reads on dark streets.
+      var casing = dark ? '#000' : '#fff';
+      var stroke = dark ? '#fff' : '#000';
+      if (cut > 0) L.polyline(line.slice(0, cut + 1), { color: dark ? '#525252' : '#737373', weight: 6, opacity: 0.7 }).addTo(layer);
+      L.polyline(line.slice(cut), { color: casing, weight: 12, opacity: 0.95 }).addTo(layer);
+      L.polyline(line.slice(cut), { color: stroke, weight: 7 }).addTo(layer);
     }
 
     if (data.destination) {

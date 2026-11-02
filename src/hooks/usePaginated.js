@@ -14,19 +14,23 @@ export function usePaginated(fetchPage) {
     const [refreshing, setRefreshing] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const busy = useRef(false);
+    // Bumped by every first-page load, so an older load-more can't append onto a fresh list.
+    const generation = useRef(0);
 
     const load = useCallback(
         async (page) => {
+            const call = page === 1 ? ++generation.current : generation.current;
             busy.current = true;
             try {
                 const result = await fetchPage(page);
+                if (call !== generation.current) return;
                 setItems((current) => (page === 1 ? result.data : [...current, ...result.data]));
                 setMeta(result.meta);
                 setError(null);
             } catch (e) {
-                setError(e.message);
+                if (call === generation.current) setError(e.message);
             } finally {
-                busy.current = false;
+                if (call === generation.current) busy.current = false;
             }
         },
         [fetchPage],
@@ -35,13 +39,15 @@ export function usePaginated(fetchPage) {
     // First page on mount. Remount (e.g. with a `key`) to start over with a different endpoint.
     useEffect(() => {
         let active = true;
+        const call = ++generation.current;
+        const current = () => active && call === generation.current;
         fetchPage(1)
             .then((result) => {
-                if (!active) return;
+                if (!current()) return;
                 setItems(result.data);
                 setMeta(result.meta);
             })
-            .catch((e) => active && setError(e.message))
+            .catch((e) => current() && setError(e.message))
             .finally(() => active && setLoading(false));
 
         return () => {

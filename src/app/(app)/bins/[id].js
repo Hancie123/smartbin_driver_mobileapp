@@ -97,7 +97,7 @@ export default function BinDetailsScreen() {
             )}
 
             <View style={{ gap: spacing.sm }}>
-                {bin.latitude !== null && bin.longitude !== null ? (
+                {bin.latitude != null && bin.longitude != null ? (
                     <Button title="Start navigation" icon="navigate" onPress={() => router.push({ pathname: '/navigate/[id]', params: { id: String(bin.id) } })} />
                 ) : (
                     <Text style={[typography.caption, { textAlign: 'center' }]}>This bin has no GPS position yet, so it can’t be navigated to.</Text>

@@ -1,8 +1,10 @@
 /**
  * The page behind every map in the app: full-colour OpenStreetMap tiles in Leaflet (no API key
  * needed) so streets and landmarks are easy to read, with black-and-white markers and lines
- * that stand out on top of them. `script` defines what the
- * map draws and calls `ReactNativeWebView.postMessage('ready')` once it can take updates.
+ * that stand out on top of them. `window.setTheme('dark')` swaps in dark CARTO tiles for night
+ * driving, and sets `dark` so the script can draw lines that stand out on them. `script`
+ * defines what the map draws and calls `ReactNativeWebView.postMessage('ready')` once it can
+ * take updates.
  */
 export function mapHtml(script) {
     return `<!doctype html>
@@ -20,7 +22,23 @@ export function mapHtml(script) {
 </head><body><div id="map"></div>
 <script>
   var map = L.map('map', { zoomControl: false }).setView([20, 0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  var tiles = {
+    light: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
+    dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }),
+  };
+  var dark = false;
+  tiles.light.addTo(map);
+
+  // Scripts that colour lines by theme call redraw() from here after a switch.
+  var redraw = function () {};
+  window.setTheme = function (theme) {
+    var next = theme === 'dark';
+    if (next === dark) return;
+    map.removeLayer(tiles[dark ? 'dark' : 'light']);
+    dark = next;
+    tiles[dark ? 'dark' : 'light'].addTo(map);
+    redraw();
+  };
   var shades = { full: ['#fff', '#000'], nearly_full: ['#a3a3a3', '#000'], ok: ['#5c5c5c', '#fff'] };
 
   function truckIcon(heading, size) {

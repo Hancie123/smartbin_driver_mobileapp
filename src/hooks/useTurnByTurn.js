@@ -28,6 +28,8 @@ export function useTurnByTurn(binId) {
     const [rerouting, setRerouting] = useState(false);
     const lastFetch = useRef(0);
     const fetching = useRef(false);
+    // The segment the truck was on at the last fix, so progress only searches forward along this route.
+    const [passed, setPassed] = useState({ geometry: null, index: 0 });
 
     const plan = useCallback(
         async (here) => {
@@ -80,13 +82,17 @@ export function useTurnByTurn(binId) {
         if (!position || !route) return null;
 
         const straight = metresBetween(position, destination);
-        const along = route.road ? progressAlong(position, route.geometry) : { index: 0, offRoute: 0, remaining: straight };
+        let along = { index: 0, offRoute: 0, into: 0, remaining: straight };
+        if (route.road) {
+            const from = passed.geometry === route.geometry ? passed.index : 0;
+            along = progressAlong(position, route.geometry, { from, within: OFF_ROUTE_METRES });
+        }
         const remaining = Math.max(straight, along.remaining);
         const seconds = route.road && route.seconds && route.metres ? (route.seconds * remaining) / route.metres : straightLineSeconds(remaining, position.speed);
 
         // The next maneuver still ahead of the truck.
         const step = route.steps.find((s) => s.index > along.index && s.type !== 'depart') ?? null;
-        const toStep = step ? lengthBetween(route.geometry, along.index, step.index) + along.offRoute : null;
+        const toStep = step ? Math.max(0, lengthBetween(route.geometry, along.index, step.index) - along.into) : null;
 
         return {
             passedIndex: along.index,
@@ -99,7 +105,11 @@ export function useTurnByTurn(binId) {
             bearing: bearingBetween(position, destination),
             heading: position.heading,
         };
-    }, [position, route, destination]);
+    }, [position, route, destination, passed]);
+
+    if (route?.road && progress && (passed.geometry !== route.geometry || passed.index !== progress.passedIndex)) {
+        setPassed({ geometry: route.geometry, index: progress.passedIndex });
+    }
 
     // First plan from the first fix; re-plan when the driver has left the route.
     useEffect(() => {

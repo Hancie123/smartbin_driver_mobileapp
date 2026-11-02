@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { clearToken, getToken, setToken, setUnauthorizedHandler } from '@/lib/api';
 import { driverApi } from '@/services/driverApi';
 import { unregisterForPush } from '@/services/push';
-import { stopTracking } from '@/services/tracking';
+import { discardTracking, stopTracking } from '@/services/tracking';
 
 export const SessionContext = createContext(null);
 
@@ -24,8 +24,9 @@ export function SessionProvider({ children }) {
     // Replace the profile after an endpoint that returns it (e.g. updating the phone number).
     const setDriver = useCallback((driver) => setState({ loading: false, driver }), []);
 
+    // Queued positions belong to this driver's token: never let them upload under the next one.
     const signedOut = useCallback(async () => {
-        await stopTracking();
+        await discardTracking();
         setState({ loading: false, driver: null });
     }, []);
 
@@ -54,6 +55,8 @@ export function SessionProvider({ children }) {
     }, []);
 
     const signOut = useCallback(async () => {
+        // Upload what is queued while the token is still valid; signedOut drops the rest.
+        await stopTracking();
         await unregisterForPush();
         try {
             await driverApi.logout();

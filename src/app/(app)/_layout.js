@@ -6,11 +6,12 @@ import { colors } from '@/theme';
 export default function AppLayout() {
     const router = useRouter();
 
-    // "Bin full" and "Your round changed" notifications both open the route, which re-plans.
+    // A message from dispatch opens the conversation; "Bin full" and "Your round changed" open
+    // the route, which re-plans.
     useEffect(() => {
         registerForPush();
 
-        return onNotificationTap(() => router.navigate('/route'));
+        return onNotificationTap((data) => (data.type === 'message' ? router.push('/dispatch') : router.navigate('/route')));
     }, [router]);
 
     return (
@@ -29,6 +30,11 @@ export default function AppLayout() {
             <Stack.Screen name="report" options={{ title: 'Report a problem', presentation: 'modal' }} />
             <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
             <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
+            <Stack.Screen name="checklist" options={{ title: 'Vehicle check', presentation: 'modal' }} />
+            <Stack.Screen name="end-shift" options={{ title: 'End shift', presentation: 'modal' }} />
+            <Stack.Screen name="shift/[id]" options={{ title: 'Shift summary' }} />
+            <Stack.Screen name="dispatch" options={{ title: 'Dispatch' }} />
+            <Stack.Screen name="incident" options={{ title: 'Report an incident', presentation: 'modal' }} />
         </Stack>
     );
 }

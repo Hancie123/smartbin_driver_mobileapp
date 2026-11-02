@@ -5,19 +5,21 @@ import { formatDistance, formatDuration, formatTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 
 /**
- * The hero card on the dashboard: the driver's truck and shift, with the main action.
+ * The hero card on the dashboard: the driver's truck and shift, with the main action. On a
+ * break the main action is resuming the shift.
  */
-export default function ShiftCard({ truck, shift, tracking, busy, onStart, onEnd, onOpenRoute }) {
+export default function ShiftCard({ truck, shift, tracking, busy, onStart, onEnd, onBreak, onResume, onOpenRoute }) {
     const now = useNow(30000);
     const elapsed = shift ? Math.max(0, (now - new Date(shift.started_at).getTime()) / 1000) : 0;
     const canStart = truck && truck.active;
     const status = shiftStatus(shift, tracking);
+    const onBreakSince = shift?.break_started_at;
 
     return (
         <View style={styles.card}>
             <View style={styles.header}>
                 <StatusPill status={status} />
-                {shift && <Text style={styles.since}>Since {formatTime(shift.started_at)}</Text>}
+                {shift && <Text style={styles.since}>{onBreakSince ? `Break since ${formatTime(onBreakSince)}` : `Since ${formatTime(shift.started_at)}`}</Text>}
             </View>
 
             <View style={styles.truckRow}>
@@ -49,10 +51,16 @@ export default function ShiftCard({ truck, shift, tracking, busy, onStart, onEnd
                 </View>
             )}
 
-            {shift ? (
+            {shift && onBreakSince ? (
+                <View style={styles.actions}>
+                    <Button title="Resume shift" icon="play" variant="light" onPress={onResume} loading={busy} style={{ flex: 1 }} />
+                    <Button title="End" icon="stop" variant="dark" onPress={onEnd} disabled={busy} style={{ paddingHorizontal: 18 }} />
+                </View>
+            ) : shift ? (
                 <View style={styles.actions}>
                     <Button title="Open route" icon="route" variant="light" onPress={onOpenRoute} style={{ flex: 1 }} />
-                    <Button title="End" icon="stop" variant="dark" onPress={onEnd} loading={busy} style={{ paddingHorizontal: 18 }} />
+                    <Button title="Break" icon="coffee" variant="dark" onPress={onBreak} loading={busy} style={{ paddingHorizontal: 14 }} />
+                    <Button title="End" icon="stop" variant="dark" onPress={onEnd} disabled={busy} style={{ paddingHorizontal: 14 }} />
                 </View>
             ) : (
                 <Button title="Start shift" icon="play" variant="light" onPress={onStart} loading={busy} disabled={!canStart} style={{ marginTop: spacing.lg }} />

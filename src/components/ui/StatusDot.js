@@ -9,10 +9,11 @@ import { colors, radius } from '@/theme';
 export const SHIFT_STATUS = {
     live: { label: 'On shift · Live', color: '#22C55E' },
     paused: { label: 'On shift · GPS paused', color: '#F59E0B' },
+    break: { label: 'On break · Tracking paused', color: '#60A5FA' },
     off: { label: 'Off duty', color: colors.subtle },
 };
 
-export const shiftStatus = (shift, tracking) => (shift ? (tracking ? 'live' : 'paused') : 'off');
+export const shiftStatus = (shift, tracking) => (shift ? (shift.break_started_at ? 'break' : tracking ? 'live' : 'paused') : 'off');
 
 /** A dot in the status colour; live pulses with a glow. */
 export default function StatusDot({ status, size = 10 }) {

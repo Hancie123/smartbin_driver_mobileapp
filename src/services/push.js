@@ -82,10 +82,31 @@ export async function unregisterForPush() {
 }
 
 /**
- * Call `onOpen(data)` when the driver taps a notification.
+ * Call `onOpen(data)` when the driver taps a notification, including the tap that launched
+ * the app from closed.
  */
 export function onNotificationTap(onOpen) {
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => onOpen(response.notification.request.content.data ?? {}));
+    let lastHandled = null;
 
-    return () => subscription.remove();
+    const handle = (response) => {
+        const id = response.notification.request.identifier;
+        if (id === lastHandled) return;
+        lastHandled = id;
+
+        // Forget it so a remount (e.g. signing in again) doesn't open it a second time.
+        Notifications.clearLastNotificationResponseAsync().catch(() => {});
+        onOpen(response.notification.request.content.data ?? {});
+    };
+
+    let active = true;
+    Notifications.getLastNotificationResponseAsync()
+        .then((response) => active && response && handle(response))
+        .catch(() => {});
+
+    const subscription = Notifications.addNotificationResponseReceivedListener(handle);
+
+    return () => {
+        active = false;
+        subscription.remove();
+    };
 }

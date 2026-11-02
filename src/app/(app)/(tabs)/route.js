@@ -8,6 +8,7 @@ import StopNumber from '@/components/bins/StopNumber';
 import RouteMap from '@/components/map/RouteMap';
 import { Badge, Button, Card, EmptyState, ErrorBanner, Icon, LoadingState } from '@/components/ui';
 import { WASTE_TYPES } from '@/constants/bins';
+import { ARRIVED_METRES } from '@/constants/navigation';
 import { useSession } from '@/hooks/useSession';
 import { formatDistance, formatEta } from '@/lib/format';
 import { metresBetween } from '@/lib/geo';
@@ -16,9 +17,6 @@ import { colors, radius, shadow, spacing, typography } from '@/theme';
 
 // Re-plan the round from the truck's position this often while the screen is open.
 const REPLAN_MS = 60000;
-
-// Within this distance the driver is "at" the bin and gets the big "Emptied" button.
-const ARRIVED_METRES = 40;
 
 /**
  * The live round: the truck moving on the map, the next bin with one-tap turn-by-turn in
@@ -32,20 +30,33 @@ export default function RouteScreen() {
     const [round, setRound] = useState(null);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [collecting, setCollecting] = useState(null);
     const [follow, setFollow] = useState(true);
     const positionRef = useRef(null);
+    const latest = useRef(0);
 
+    // Only the newest request may update the round, so a slow older plan can't bring back an emptied bin.
     const load = useCallback(async () => {
+        const call = ++latest.current;
         try {
-            setRound(await driverApi.round(positionRef.current));
-            setError(null);
+            const result = await driverApi.round(positionRef.current);
+            if (call === latest.current) {
+                setRound(result);
+                setError(null);
+            }
         } catch (e) {
-            setError(e.message);
+            if (call === latest.current) setError(e.message);
         } finally {
-            setLoading(false);
+            if (call === latest.current) setLoading(false);
         }
     }, []);
+
+    const refresh = useCallback(async () => {
+        setRefreshing(true);
+        await load();
+        setRefreshing(false);
+    }, [load]);
 
     // GPS for the map only while the tab is visible; background tracking for dispatch runs separately.
     useFocusEffect(
@@ -83,12 +94,12 @@ export default function RouteScreen() {
     );
 
     const next = round?.next_stop ?? null;
-    const toNext = next && position && next.latitude !== null ? metresBetween(position, next) : null;
+    const toNext = next && position && next.latitude != null && next.longitude != null ? metresBetween(position, next) : null;
     const arrived = toNext !== null && toNext <= ARRIVED_METRES;
     const stops = round?.stops ?? [];
 
     const navigate = (stop) => {
-        if (stop.latitude === null) return Alert.alert('No location', 'This bin has no GPS position yet.');
+        if (stop.latitude == null || stop.longitude == null) return Alert.alert('No location', 'This bin has no GPS position yet.');
         router.push({ pathname: '/navigate/[id]', params: { id: String(stop.id) } });
     };
 
@@ -137,8 +148,8 @@ export default function RouteScreen() {
             <FlatList
                 data={stops.slice(1)}
                 keyExtractor={(stop) => String(stop.id)}
-                onRefresh={load}
-                refreshing={false}
+                onRefresh={refresh}
+                refreshing={refreshing}
                 contentContainerStyle={styles.list}
                 ListHeaderComponent={
                     <View style={{ gap: spacing.md }}>

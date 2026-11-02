@@ -22,7 +22,7 @@ const HTML = mapHtml(`
     if (data.truck) points.push([data.truck.latitude, data.truck.longitude]);
 
     (data.stops || []).forEach(function (stop) {
-      if (stop.latitude === null) return;
+      if (stop.latitude == null || stop.longitude == null) return;
       var next = stop.id === data.nextStopId;
       points.push([stop.latitude, stop.longitude]);
       L.marker([stop.latitude, stop.longitude], { zIndexOffset: next ? 500 : 0, icon: stopIcon(stop, next) }).addTo(layer);

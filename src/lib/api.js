@@ -27,7 +27,34 @@ export function setUnauthorizedHandler(handler) {
     onUnauthorized = handler;
 }
 
+// Give up on a stalled connection so spinners stop and the background task finishes in time.
+const REQUEST_TIMEOUT_MS = 20000;
+const UPLOAD_TIMEOUT_MS = 60000;
+
 const unreachable = () => new ApiError(`Cannot reach the server at ${API_URL}. Check your connection.`, 0);
+const timedOut = () => new ApiError('The server is taking too long to answer. Check your connection and try again.', 0);
+
+/**
+ * fetch that aborts after `ms`, throwing an ApiError (status 0) when offline or too slow.
+ * The timer also covers reading the body, so a response that stalls mid-way is cut off too.
+ */
+async function send(url, options, ms, read) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+
+    try {
+        const result = await read(await fetch(url, { ...options, signal: controller.signal }));
+        // parse() tolerates an unreadable body, so check whether the timer cut it off.
+        if (controller.signal.aborted) throw timedOut();
+
+        return result;
+    } catch (error) {
+        if (error instanceof ApiError) throw error;
+        throw controller.signal.aborted ? timedOut() : unreachable();
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
 /**
  * Turn a non-2xx response into an ApiError carrying the server's first validation message, so
@@ -56,9 +83,9 @@ export async function api(path, { method = 'GET', body, query } = {}) {
     const token = await getToken();
     const search = query ? `?${new URLSearchParams(Object.entries(query).filter(([, v]) => v !== null && v !== undefined && v !== ''))}` : '';
 
-    let response;
-    try {
-        response = await fetch(`${API_URL}/api/v1${path}${search}`, {
+    return send(
+        `${API_URL}/api/v1${path}${search}`,
+        {
             method,
             headers: {
                 Accept: 'application/json',
@@ -66,12 +93,10 @@ export async function api(path, { method = 'GET', body, query } = {}) {
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: body ? JSON.stringify(body) : undefined,
-        });
-    } catch {
-        throw unreachable();
-    }
-
-    return parse(response, token, 'Request failed');
+        },
+        REQUEST_TIMEOUT_MS,
+        (response) => parse(response, token, 'Request failed'),
+    );
 }
 
 /**
@@ -86,16 +111,14 @@ export async function upload(path, fields) {
         if (value !== null && value !== undefined) form.append(key, value);
     }
 
-    let response;
-    try {
-        response = await fetch(`${API_URL}/api/v1${path}`, {
+    return send(
+        `${API_URL}/api/v1${path}`,
+        {
             method: 'POST',
             headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
             body: form,
-        });
-    } catch {
-        throw unreachable();
-    }
-
-    return parse(response, token, 'Upload failed');
+        },
+        UPLOAD_TIMEOUT_MS,
+        (response) => parse(response, token, 'Upload failed'),
+    );
 }

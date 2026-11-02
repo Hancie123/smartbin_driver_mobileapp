@@ -1,13 +1,16 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Card, Icon } from '@/components/ui';
 import { formatDate, formatDistance, formatDuration, formatTime } from '@/lib/format';
 import { colors, spacing, typography } from '@/theme';
 
+/** A shift in the history; a completed one opens its summary. */
 export default function ShiftItem({ shift }) {
+    const router = useRouter();
     const running = !shift.ended_at;
 
     return (
-        <Card style={{ gap: spacing.md }}>
+        <Card style={{ gap: spacing.md }} onPress={running ? undefined : () => router.push({ pathname: '/shift/[id]', params: { id: String(shift.id) } })}>
             <View style={styles.header}>
                 <View style={{ flex: 1 }}>
                     <Text style={typography.heading}>{formatDate(shift.started_at, { weekday: 'long', day: 'numeric', month: 'short' })}</Text>

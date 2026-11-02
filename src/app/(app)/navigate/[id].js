@@ -1,12 +1,16 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import NavigationMap from '@/components/map/NavigationMap';
+import SosButton from '@/components/safety/SosButton';
 import { Button, EmptyState, ErrorBanner, Icon, LoadingState } from '@/components/ui';
 import { maneuverIcon } from '@/constants/navigation';
+import { MAP_THEME_MODES, useMapTheme } from '@/hooks/useMapTheme';
 import { useNow } from '@/hooks/useNow';
 import { useTurnByTurn } from '@/hooks/useTurnByTurn';
+import { useVoicePrompts } from '@/hooks/useVoicePrompts';
 import { formatDistance, formatEta, formatTime } from '@/lib/format';
 import { compassDirection } from '@/lib/geo';
 import { driverApi } from '@/services/driverApi';
@@ -14,8 +18,9 @@ import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * The app's own navigation to a bin: a full-screen map following the truck, the next turn at
- * the top, and the distance, time and arrival at the bottom. When the driver arrives they can
- * mark the bin emptied or report a problem without leaving the screen.
+ * the top, and the distance, time and arrival at the bottom. Turns are read out, the screen
+ * stays on, and the map darkens after sunset. When the driver arrives they can mark the bin
+ * emptied or report a problem without leaving the screen.
  */
 export default function NavigateScreen() {
     const router = useRouter();
@@ -24,6 +29,10 @@ export default function NavigateScreen() {
     const [follow, setFollow] = useState(true);
     const [collecting, setCollecting] = useState(false);
     const now = useNow(15000);
+    const voice = useVoicePrompts({ route, progress, rerouting, destination });
+    const mapTheme = useMapTheme(position);
+    // The driver glances at the map rather than touching it; don't let the phone lock mid-route.
+    useKeepAwake('navigation', { suppressDeactivateWarnings: true });
 
     if (permissionDenied) {
         return (
@@ -73,12 +82,17 @@ export default function NavigateScreen() {
 
     return (
         <View style={styles.page}>
-            <NavigationMap truck={position} destination={destination} geometry={route.geometry} passedIndex={progress?.passedIndex ?? 0} follow={follow} />
+            <NavigationMap truck={position} destination={destination} geometry={route.geometry} passedIndex={progress?.passedIndex ?? 0} follow={follow} theme={mapTheme.theme} />
 
             <SafeAreaView edges={['top']} style={styles.top} pointerEvents="box-none">
                 <Instruction route={route} progress={progress} rerouting={rerouting} />
                 <View style={styles.mapButtons}>
-                    <RoundButton icon={follow ? 'overview' : 'target'} label={follow ? 'Show whole route' : 'Follow truck'} onPress={() => setFollow((f) => !f)} active={!follow} />
+                    <SosButton size={48} />
+                    <View style={{ gap: spacing.sm }}>
+                        <RoundButton icon={follow ? 'overview' : 'target'} label={follow ? 'Show whole route' : 'Follow truck'} onPress={() => setFollow((f) => !f)} active={!follow} />
+                        <RoundButton icon={voice.enabled ? 'volume' : 'mute'} label={voice.enabled ? 'Mute voice guidance' : 'Turn on voice guidance'} onPress={voice.toggle} />
+                        <RoundButton icon={MAP_THEME_MODES[mapTheme.mode].icon} label={MAP_THEME_MODES[mapTheme.mode].label} onPress={mapTheme.cycle} />
+                    </View>
                 </View>
             </SafeAreaView>
 
@@ -156,14 +170,19 @@ function Instruction({ route, progress, rerouting }) {
         );
     }
 
-    // No road data: point the way. The arrow turns with the truck's heading when it is known.
-    const relative = progress.bearing - (progress.heading ?? 0);
+    // No road data: point the way relative to the truck's heading. Without a heading (standing
+    // still, weak GPS) any arrow could point the wrong way, so show the compass direction only.
+    const known = progress.heading !== null && progress.heading !== undefined;
 
     return (
         <View style={styles.instruction}>
-            <View style={{ transform: [{ rotate: `${relative}deg` }] }}>
-                <Icon name="straight" size={38} color={colors.onBrand} />
-            </View>
+            {known ? (
+                <View style={{ transform: [{ rotate: `${progress.bearing - progress.heading}deg` }] }}>
+                    <Icon name="straight" size={38} color={colors.onBrand} />
+                </View>
+            ) : (
+                <Icon name="target" size={38} color={colors.onBrand} />
+            )}
             <View style={{ flex: 1 }}>
                 <Text style={styles.instructionDistance}>{formatDistance(progress.remaining)}</Text>
                 <Text style={styles.instructionText}>Head {compassDirection(progress.bearing)} to the bin</Text>
@@ -186,7 +205,7 @@ const styles = StyleSheet.create({
     instruction: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, backgroundColor: colors.brand, borderRadius: radius.lg, padding: spacing.lg },
     instructionDistance: { color: colors.onBrand, fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
     instructionText: { color: colors.onBrand, fontSize: 16, fontWeight: '600' },
-    mapButtons: { alignItems: 'flex-end' },
+    mapButtons: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     roundButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong },
     sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderTopWidth: 1, borderColor: colors.border, padding: spacing.xl, gap: spacing.md },
     summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
