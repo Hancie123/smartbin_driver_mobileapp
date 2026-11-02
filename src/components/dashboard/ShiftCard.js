@@ -51,16 +51,19 @@ export default function ShiftCard({ truck, shift, tracking, busy, onStart, onEnd
                 </View>
             )}
 
+            {/* One main action on top, the less frequent ones as a slim row underneath. */}
             {shift && onBreakSince ? (
                 <View style={styles.actions}>
-                    <Button title="Resume shift" icon="play" variant="light" onPress={onResume} loading={busy} style={{ flex: 1 }} />
-                    <Button title="End" icon="stop" variant="dark" onPress={onEnd} disabled={busy} style={{ paddingHorizontal: 18 }} />
+                    <Button title="Resume shift" icon="play" variant="light" size="md" onPress={onResume} loading={busy} />
+                    <Button title="End shift" icon="stop" variant="dark" size="sm" onPress={onEnd} disabled={busy} />
                 </View>
             ) : shift ? (
                 <View style={styles.actions}>
-                    <Button title="Open route" icon="route" variant="light" onPress={onOpenRoute} style={{ flex: 1 }} />
-                    <Button title="Break" icon="coffee" variant="dark" onPress={onBreak} loading={busy} style={{ paddingHorizontal: 14 }} />
-                    <Button title="End" icon="stop" variant="dark" onPress={onEnd} disabled={busy} style={{ paddingHorizontal: 14 }} />
+                    <Button title="Open route" icon="route" variant="light" size="md" onPress={onOpenRoute} />
+                    <View style={styles.secondary}>
+                        <Button title="Break" icon="coffee" variant="dark" size="sm" onPress={onBreak} loading={busy} style={{ flex: 1 }} />
+                        <Button title="End shift" icon="stop" variant="dark" size="sm" onPress={onEnd} disabled={busy} style={{ flex: 1 }} />
+                    </View>
                 </View>
             ) : (
                 <Button title="Start shift" icon="play" variant="light" onPress={onStart} loading={busy} disabled={!canStart} style={{ marginTop: spacing.lg }} />
@@ -92,5 +95,6 @@ const styles = StyleSheet.create({
     divider: { width: 1, height: 28, backgroundColor: 'rgba(255, 255, 255, 0.18)' },
     metricValue: { color: colors.white, fontSize: 18, fontWeight: '800' },
     metricLabel: { color: 'rgba(255, 255, 255, 0.7)', fontSize: 11, fontWeight: '600', marginTop: 2, textTransform: 'uppercase', letterSpacing: 0.5 },
-    actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+    actions: { gap: spacing.sm, marginTop: spacing.lg },
+    secondary: { flexDirection: 'row', gap: spacing.sm },
 });
