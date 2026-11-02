@@ -2,11 +2,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Badge, Button, Card, ListRow, SectionHeader } from '@/components/ui';
+import { Avatar, Badge, Button, Card, ListRow, SectionHeader, StatusPill, shiftStatus } from '@/components/ui';
 import { API_URL, APP_VERSION } from '@/constants/config';
 import { useSession } from '@/hooks/useSession';
 import { notificationsAllowed } from '@/services/push';
-import { permissionStatus } from '@/services/tracking';
+import { isTracking, permissionStatus } from '@/services/tracking';
 import { colors, spacing, typography } from '@/theme';
 
 const LOCATION_LABELS = {
@@ -21,12 +21,14 @@ export default function ProfileScreen() {
     const [location, setLocation] = useState(null);
     const [notifications, setNotifications] = useState(null);
     const [signingOut, setSigningOut] = useState(false);
+    const [tracking, setTracking] = useState(false);
 
     // Permissions can change in system settings while the app is in the background.
     useFocusEffect(
         useCallback(() => {
             permissionStatus().then(setLocation).catch(() => setLocation('denied'));
             notificationsAllowed().then(setNotifications);
+            isTracking().then(setTracking);
         }, []),
     );
 
@@ -61,7 +63,7 @@ export default function ProfileScreen() {
                         <Text style={typography.caption} numberOfLines={1}>
                             {driver.email}
                         </Text>
-                        <Badge label={driver.active_shift ? 'On shift' : 'Driver'} tone={driver.active_shift ? 'good' : 'brand'} dot={!!driver.active_shift} />
+                        <StatusPill status={shiftStatus(driver.active_shift, tracking)} />
                     </View>
                 </Card>
 

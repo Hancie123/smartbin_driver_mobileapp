@@ -7,7 +7,7 @@ import { FILL_LEVELS, ODOUR_LEVELS, WASTE_TYPES } from '@/constants/bins';
 import { useRequest } from '@/hooks/useRequest';
 import { formatRelative } from '@/lib/format';
 import { driverApi } from '@/services/driverApi';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 export default function BinDetailsScreen() {
     const router = useRouter();
@@ -60,11 +60,23 @@ export default function BinDetailsScreen() {
                     </View>
                     {level && <Badge label={level.label} tone={level.tone} dot />}
                 </View>
-                <View>
-                    <Text style={styles.percent}>{bin.fill_percent ?? '—'}%</Text>
-                    <Text style={typography.caption}>full{bin.full_at ? ` · full around ${new Date(bin.full_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</Text>
-                </View>
-                <FillBar percent={bin.fill_percent} level={bin.fill_level} height={12} showLabel={false} />
+                {bin.fill_percent !== null && bin.fill_percent !== undefined ? (
+                    <>
+                        <View>
+                            <Text style={styles.percent}>{bin.fill_percent}%</Text>
+                            <Text style={typography.caption}>full{bin.full_at ? ` · full around ${new Date(bin.full_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</Text>
+                        </View>
+                        <FillBar percent={bin.fill_percent} level={bin.fill_level} height={12} showLabel={false} />
+                    </>
+                ) : (
+                    <View style={styles.noReading}>
+                        <IconBubble name="offline" tone="neutral" size={36} />
+                        <View style={{ flex: 1 }}>
+                            <Text style={typography.heading}>No fill reading yet</Text>
+                            <Text style={typography.caption}>The sensor hasn’t reported how full this bin is.</Text>
+                        </View>
+                    </View>
+                )}
                 {bin.address ? <Text style={typography.body}>{bin.address}</Text> : null}
             </Card>
 
@@ -114,6 +126,7 @@ const styles = StyleSheet.create({
     content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxxl },
     titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
     percent: { fontSize: 40, fontWeight: '800', color: colors.ink, letterSpacing: -1 },
+    noReading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surfaceAlt },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     metric: { width: '48.5%', gap: 6, padding: spacing.md },
     metricValue: { fontSize: 15, fontWeight: '700', color: colors.ink },

@@ -8,4 +8,5 @@ export { default as ListRow } from './ListRow';
 export { default as SectionHeader } from './SectionHeader';
 export { default as Segmented } from './Segmented';
 export { EmptyState, ErrorBanner, LoadingState } from './States';
+export { default as StatusDot, SHIFT_STATUS, StatusPill, shiftStatus } from './StatusDot';
 export { default as TextField } from './TextField';

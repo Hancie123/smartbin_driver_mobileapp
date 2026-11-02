@@ -22,7 +22,11 @@ export default function BinCard({ bin, onPress }) {
                 <Icon name="chevron" size={18} color={colors.subtle} />
             </View>
 
-            <FillBar percent={bin.fill_percent} level={bin.fill_level} />
+            {bin.fill_percent !== null && bin.fill_percent !== undefined ? (
+                <FillBar percent={bin.fill_percent} level={bin.fill_level} />
+            ) : (
+                <Text style={typography.caption}>No fill reading yet</Text>
+            )}
 
             <View style={styles.badges}>
                 {level && <Badge label={level.label} tone={level.tone} dot />}

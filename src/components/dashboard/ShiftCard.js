@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Button, Icon } from '@/components/ui';
+import { Button, Icon, StatusPill, shiftStatus } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { formatDistance, formatDuration, formatTime } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
@@ -11,14 +11,12 @@ export default function ShiftCard({ truck, shift, tracking, busy, onStart, onEnd
     const now = useNow(30000);
     const elapsed = shift ? Math.max(0, (now - new Date(shift.started_at).getTime()) / 1000) : 0;
     const canStart = truck && truck.active;
+    const status = shiftStatus(shift, tracking);
 
     return (
         <View style={styles.card}>
             <View style={styles.header}>
-                <View style={[styles.status, shift && tracking && styles.statusLive]}>
-                    <View style={[styles.statusDot, { backgroundColor: shift ? (tracking ? colors.black : colors.muted) : colors.subtle }]} />
-                    <Text style={[styles.statusText, shift && tracking && { color: colors.black }]}>{shift ? (tracking ? 'On shift · Live' : 'On shift · GPS paused') : 'Off duty'}</Text>
-                </View>
+                <StatusPill status={status} />
                 {shift && <Text style={styles.since}>Since {formatTime(shift.started_at)}</Text>}
             </View>
 
@@ -75,10 +73,6 @@ function Metric({ label, value }) {
 const styles = StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    status: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.overlay },
-    statusLive: { backgroundColor: colors.white },
-    statusDot: { width: 8, height: 8, borderRadius: 4 },
-    statusText: { color: colors.white, fontSize: 12, fontWeight: '700' },
     since: { color: 'rgba(255, 255, 255, 0.75)', fontSize: 12, fontWeight: '600' },
     truckRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
     truckIcon: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center' },
