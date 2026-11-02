@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Smart Bin Driver",
+    "slug": "smartbin-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.smartbin.driver",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0b0b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.smartbin.driver"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Smart Bin Driver shares your truck’s location with dispatch while your shift is running, even when the app is in the background.",
+          "locationWhenInUsePermission": "Smart Bin Driver uses your location to plan your route and show your truck on the map.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0b0b0b"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Smart Bin Driver uses the camera to photograph damaged or overflowing bins for your admin.",
+          "photosPermission": false
+        }
+      ]
+    ],
+    "scheme": "smartbin-driver"
+  }
+}
