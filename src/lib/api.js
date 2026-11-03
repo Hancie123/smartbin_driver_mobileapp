@@ -31,7 +31,8 @@ export function setUnauthorizedHandler(handler) {
 const REQUEST_TIMEOUT_MS = 20000;
 const UPLOAD_TIMEOUT_MS = 60000;
 
-const unreachable = () => new ApiError(`Cannot reach the server at ${API_URL}. Check your connection.`, 0);
+// The phone's own reason (e.g. "Network request failed") is kept, so a report from a driver says what broke.
+const unreachable = (cause) => new ApiError(`Cannot reach the server at ${API_URL}. Check your connection.${cause?.message ? ` (${cause.message})` : ''}`, 0);
 const timedOut = () => new ApiError('The server is taking too long to answer. Check your connection and try again.', 0);
 
 /**
@@ -50,7 +51,7 @@ async function send(url, options, ms, read) {
         return result;
     } catch (error) {
         if (error instanceof ApiError) throw error;
-        throw controller.signal.aborted ? timedOut() : unreachable();
+        throw controller.signal.aborted ? timedOut() : unreachable(error);
     } finally {
         clearTimeout(timer);
     }
