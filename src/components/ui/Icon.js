@@ -51,8 +51,6 @@ const ICONS = {
     close: { ios: 'xmark', android: 'close' },
     refresh: { ios: 'arrow.clockwise', android: 'refresh' },
     target: { ios: 'scope', android: 'gps_fixed' },
-    overview: { ios: 'arrow.up.left.and.arrow.down.right', android: 'fit_screen' },
-    compass: { ios: 'location.north.line.fill', android: 'navigation' },
     pause: { ios: 'pause.fill', android: 'pause' },
     coffee: { ios: 'cup.and.saucer.fill', android: 'local_cafe' },
     checklist: { ios: 'checklist', android: 'checklist' },
@@ -61,7 +59,6 @@ const ICONS = {
     hydraulics: { ios: 'gauge.with.dots.needle.67percent', android: 'settings_input_component' },
     fuel: { ios: 'fuelpump.fill', android: 'local_gas_station' },
     odometer: { ios: 'gauge.with.needle.fill', android: 'speed' },
-    message: { ios: 'bubble.left.and.bubble.right.fill', android: 'forum' },
     send: { ios: 'paperplane.fill', android: 'send' },
     sos: { ios: 'sos', android: 'sos' },
     accident: { ios: 'car.side.rear.and.collision.and.car.side.front', android: 'car_crash' },
@@ -69,26 +66,6 @@ const ICONS = {
     share: { ios: 'square.and.arrow.up', android: 'share' },
     image: { ios: 'photo.fill', android: 'image' },
     pdf: { ios: 'doc.richtext.fill', android: 'picture_as_pdf' },
-    volume: { ios: 'speaker.wave.2.fill', android: 'volume_up' },
-    mute: { ios: 'speaker.slash.fill', android: 'volume_off' },
-    sun: { ios: 'sun.max.fill', android: 'light_mode' },
-    moon: { ios: 'moon.fill', android: 'dark_mode' },
-    autoTheme: { ios: 'circle.lefthalf.filled', android: 'brightness_auto' },
-
-    // Turn-by-turn maneuvers.
-    turnLeft: { ios: 'arrow.turn.up.left', android: 'turn_left' },
-    turnRight: { ios: 'arrow.turn.up.right', android: 'turn_right' },
-    slightLeft: { ios: 'arrow.up.left', android: 'turn_slight_left' },
-    slightRight: { ios: 'arrow.up.right', android: 'turn_slight_right' },
-    sharpLeft: { ios: 'arrow.turn.left.down', android: 'turn_sharp_left' },
-    sharpRight: { ios: 'arrow.turn.right.down', android: 'turn_sharp_right' },
-    uturn: { ios: 'arrow.uturn.left', android: 'u_turn_left' },
-    straight: { ios: 'arrow.up', android: 'straight' },
-    roundabout: { ios: 'arrow.triangle.turn.up.right.circle', android: 'roundabout_right' },
-    merge: { ios: 'arrow.merge', android: 'merge' },
-    fork: { ios: 'arrow.triangle.branch', android: 'fork_right' },
-    ramp: { ios: 'arrow.up.right', android: 'ramp_right' },
-    arrive: { ios: 'flag.checkered', android: 'sports_score' },
 };
 
 export default function Icon({ name, size = 22, color = colors.ink, style }) {

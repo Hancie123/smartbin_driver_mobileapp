@@ -13,6 +13,7 @@ import { useRequest } from '@/hooks/useRequest';
 import { useSession } from '@/hooks/useSession';
 import { useShiftControls } from '@/hooks/useShiftControls';
 import { firstName, formatDistance, formatDuration, greeting } from '@/lib/format';
+import { callDispatch } from '@/services/dispatch';
 import { driverApi } from '@/services/driverApi';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -70,8 +71,8 @@ export default function DashboardScreen() {
                             {greeting()}, {firstName(driver.name)}
                         </Text>
                     </View>
-                    <Pressable onPress={() => router.push('/dispatch')} hitSlop={8} accessibilityLabel="Message dispatch" style={styles.headerButton}>
-                        <Icon name="message" size={20} color={colors.ink} />
+                    <Pressable onPress={() => callDispatch(driver)} hitSlop={8} accessibilityLabel="Call dispatch" style={styles.headerButton}>
+                        <Icon name="phone" size={20} color={colors.ink} />
                     </Pressable>
                     <SosButton />
                     <Pressable onPress={() => router.navigate('/profile')} hitSlop={8}>

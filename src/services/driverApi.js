@@ -25,7 +25,6 @@ export const driverApi = {
     round: (here) => api('/round', { query: position(here) }),
     bins: (filters) => api('/bins', { query: filters }),
     bin: (id) => api(`/bins/${id}`),
-    directions: (id, here) => api(`/bins/${id}/directions`, { query: position(here) }),
     collect: (id) => api(`/bins/${id}/collect`, { method: 'POST' }),
     report: (id, fields) => upload(`/bins/${id}/reports`, fields),
 
@@ -34,8 +33,6 @@ export const driverApi = {
     collections: (page = 1) => api('/collections', { query: { page } }),
     reports: (page = 1) => api('/reports', { query: { page } }),
 
-    messages: (page = 1) => api('/messages', { query: { page } }),
-    sendMessage: (body) => api('/messages', { method: 'POST', body: { body } }),
     incident: (fields) => api('/incidents', { method: 'POST', body: fields }),
 
     registerPushToken: (token, platform) => api('/devices/push-token', { method: 'POST', body: { token, platform } }),

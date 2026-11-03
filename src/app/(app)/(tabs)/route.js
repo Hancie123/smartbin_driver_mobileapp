@@ -12,6 +12,7 @@ import { ARRIVED_METRES } from '@/constants/navigation';
 import { useSession } from '@/hooks/useSession';
 import { formatDistance, formatEta } from '@/lib/format';
 import { metresBetween } from '@/lib/geo';
+import { navigateWithGoogleMaps } from '@/lib/maps';
 import { driverApi } from '@/services/driverApi';
 import { colors, radius, shadow, spacing, typography } from '@/theme';
 
@@ -100,7 +101,7 @@ export default function RouteScreen() {
 
     const navigate = (stop) => {
         if (stop.latitude == null || stop.longitude == null) return Alert.alert('No location', 'This bin has no GPS position yet.');
-        router.push({ pathname: '/navigate/[id]', params: { id: String(stop.id) } });
+        navigateWithGoogleMaps(stop);
     };
 
     const collect = (stop) =>

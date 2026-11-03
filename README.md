@@ -31,9 +31,8 @@ then rebuild. Without it the app works but skips notifications.
   and exports as a PNG (react-native-view-shot) or an A4 PDF (expo-print), shared with expo-sharing.
 - **Break mode**: Break on the shift card stops background GPS without closing the shift; Resume
   restarts it. While `active_shift.break_started_at` is set the app never restarts tracking.
-- **Dispatch** (`dispatch.js`): a message thread (polled every 15 s, and opened by a push with
-  `data.type = "message"`) and a Call button. The number comes from `driver.dispatch.phone`, or
-  `EXPO_PUBLIC_DISPATCH_PHONE` in `.env`.
+- **Call dispatch**: the phone button on the dashboard, and in the SOS and incident screens. The
+  number comes from `driver.dispatch.phone`, or `EXPO_PUBLIC_DISPATCH_PHONE` in `.env`.
 - **SOS**: the red button (dashboard, navigation) sends an SOS with the current position. If the
   server can't be reached it offers a call, or an SMS to dispatch with a Google Maps link.
   "Report an incident" (`incident.js`) sends accidents, breakdowns etc. with the location.
@@ -46,20 +45,17 @@ then rebuild. Without it the app works but skips notifications.
 | `POST /shift/end` | `{ odometer_km, fuel_level: "empty"\|"quarter"\|"half"\|"three_quarters"\|"full", fuel_litres?, note? }`, all optional server-side (signing out ends a shift without a log); returns the shift |
 | `POST /shift/break/start`, `POST /shift/break/end` | no body; `GET /me` → `active_shift.break_started_at` (null when not on a break). The app sends no positions during a break |
 | `GET /shifts/{id}` | the shift plus `break_seconds`, `breaks_count`, `reports_count`, `odometer_km`, `odometer_start_km` (previous reading, optional), `fuel_level`, `fuel_litres`, `end_note`, `checklist` |
-| `GET /messages?page=` | paginated, newest first: `{ id, body, from: "driver"\|"dispatch", sender_name, created_at }` |
-| `POST /messages` | `{ body }` |
 | `POST /incidents` | `{ kind: "sos"\|"accident"\|"breakdown"\|"injury"\|"road_blocked"\|"threat"\|"other", note?, latitude?, longitude?, accuracy?, recorded_at? }` (the position is missing when the phone has no fix) |
 
 Optional: `truck.odometer_km` (last reading) so the end-of-shift form can reject a lower one, and
 `driver.dispatch.phone`.
 
-## Navigation extras
+## Navigation
 
-- Turn prompts are spoken with expo-speech ("In 200 metres, turn left onto …"), at about 600 m,
-  200 m and 50 m before each maneuver, plus re-routing and arrival. The speaker button mutes them.
-- The screen stays awake while navigating (expo-keep-awake).
-- The map darkens after sunset where the truck is (the free OpenStreetMap tiles with a CSS night filter, no key needed) and the route line turns white
-  (worked out from the GPS position, no network call). The map button cycles auto → night → day.
+"Start navigation" on a bin, and Navigate on the Route tab, hand turn-by-turn driving directions
+to Google Maps (`src/lib/maps.js`): on Android it starts navigating straight away, on iOS it
+opens the Google Maps app, and without the app it opens Google Maps in the browser. There is no
+in-app turn-by-turn screen.
 
 ## Road routes
 
@@ -80,7 +76,6 @@ src/
       checklist.js      pre-shift vehicle check (modal)
       end-shift.js      fuel and odometer log (modal)
       shift/[id].js     shift summary, image / PDF export
-      dispatch.js       messages and call to dispatch
       incident.js       report an incident (modal)
       edit-profile.js, change-password.js
   components/

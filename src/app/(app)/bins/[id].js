@@ -6,6 +6,7 @@ import { Badge, Button, Card, ErrorBanner, IconBubble, LoadingState } from '@/co
 import { FILL_LEVELS, ODOUR_LEVELS, WASTE_TYPES } from '@/constants/bins';
 import { useRequest } from '@/hooks/useRequest';
 import { formatRelative } from '@/lib/format';
+import { navigateWithGoogleMaps } from '@/lib/maps';
 import { driverApi } from '@/services/driverApi';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -98,7 +99,7 @@ export default function BinDetailsScreen() {
 
             <View style={{ gap: spacing.sm }}>
                 {bin.latitude != null && bin.longitude != null ? (
-                    <Button title="Start navigation" icon="navigate" onPress={() => router.push({ pathname: '/navigate/[id]', params: { id: String(bin.id) } })} />
+                    <Button title="Start navigation" icon="navigate" onPress={() => navigateWithGoogleMaps(bin)} />
                 ) : (
                     <Text style={[typography.caption, { textAlign: 'center' }]}>This bin has no GPS position yet, so it can’t be navigated to.</Text>
                 )}
