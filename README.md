@@ -58,7 +58,7 @@ Optional: `truck.odometer_km` (last reading) so the end-of-shift form can reject
 - Turn prompts are spoken with expo-speech ("In 200 metres, turn left onto …"), at about 600 m,
   200 m and 50 m before each maneuver, plus re-routing and arrival. The speaker button mutes them.
 - The screen stays awake while navigating (expo-keep-awake).
-- The map switches to dark CARTO tiles with a white route line after sunset where the truck is
+- The map darkens after sunset where the truck is (the free OpenStreetMap tiles with a CSS night filter, no key needed) and the route line turns white
   (worked out from the GPS position, no network call). The map button cycles auto → night → day.
 
 ## Road routes
